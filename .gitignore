@@ -1,0 +1,26 @@
+## dependencies
+**/node_modules/
+
+## build outputs
+backend/dist/
+web/dist/
+
+## generated data
+data/raw_news.json
+data/clean_news.json
+data/classified_news.json
+data/scored_news.json
+data/daily/
+report/
+
+## logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+## OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,172 @@
+[
+  {
+    "name": "应急管理部",
+    "type": "policy",
+    "url": "https://www.mem.gov.cn",
+    "country": "CN"
+  },
+  {
+    "name": "国家矿山安全监察局",
+    "type": "policy",
+    "url": "https://www.chinamine-safety.gov.cn",
+    "country": "CN"
+  },
+  {
+    "name": "国家能源局",
+    "type": "policy",
+    "url": "https://www.nea.gov.cn",
+    "country": "CN"
+  },
+  {
+    "name": "住房城乡建设部",
+    "type": "policy",
+    "url": "https://www.mohurd.gov.cn",
+    "country": "CN"
+  },
+  {
+    "name": "国家消防救援局",
+    "type": "policy",
+    "url": "https://www.119.gov.cn",
+    "country": "CN"
+  },
+  {
+    "name": "中国安全生产网",
+    "type": "media",
+    "url": "https://www.aqsc.cn",
+    "country": "CN"
+  },
+  {
+    "name": "中国应急管理报",
+    "type": "media",
+    "url": "https://www.emerinfo.cn",
+    "country": "CN"
+  },
+  {
+    "name": "煤矿安全网",
+    "type": "media",
+    "url": "https://www.mkaq.org",
+    "country": "CN"
+  },
+  {
+    "name": "人民网",
+    "type": "news",
+    "url": "https://www.people.com.cn",
+    "country": "CN"
+  },
+  {
+    "name": "新华网",
+    "type": "news",
+    "url": "https://www.xinhuanet.com",
+    "country": "CN"
+  },
+  {
+    "name": "新华网-科技",
+    "type": "news",
+    "url": "https://www.xinhuanet.com",
+    "country": "CN"
+  },
+  {
+    "name": "央视新闻",
+    "type": "news",
+    "url": "https://news.cctv.com",
+    "country": "CN"
+  },
+  {
+    "name": "中国新闻网-滚动",
+    "type": "news",
+    "url": "https://www.chinanews.com",
+    "country": "CN",
+    "feedUrl": "https://www.chinanews.com.cn/rss/scroll-news.xml"
+  },
+  {
+    "name": "中国新闻网-时政",
+    "type": "news",
+    "url": "https://www.chinanews.com",
+    "country": "CN",
+    "feedUrl": "https://www.chinanews.com.cn/rss/china.xml"
+  },
+  {
+    "name": "中国新闻网-社会",
+    "type": "news",
+    "url": "https://www.chinanews.com",
+    "country": "CN",
+    "feedUrl": "https://www.chinanews.com.cn/rss/society.xml"
+  },
+  {
+    "name": "中国新闻网-国际",
+    "type": "news",
+    "url": "https://www.chinanews.com",
+    "country": "CN",
+    "feedUrl": "https://www.chinanews.com.cn/rss/world.xml"
+  },
+  {
+    "name": "澎湃新闻",
+    "type": "news",
+    "url": "https://www.thepaper.cn",
+    "country": "CN"
+  },
+  {
+    "name": "OH&S Online",
+    "type": "media",
+    "url": "https://ohsonline.com",
+    "country": "US"
+  },
+  {
+    "name": "Safety+Health Magazine",
+    "type": "media",
+    "url": "https://www.safetyandhealthmagazine.com",
+    "country": "US"
+  },
+  {
+    "name": "OSHA News Releases",
+    "type": "policy",
+    "url": "https://www.osha.gov",
+    "country": "US",
+    "feedUrl": "https://www.osha.gov/news/newsreleases.xml"
+  },
+  {
+    "name": "ISHN - Latest",
+    "type": "media",
+    "url": "https://www.ishn.com",
+    "country": "US",
+    "feedUrl": "https://www.ishn.com/rss/16"
+  },
+  {
+    "name": "NIOSH Science Blog - Media",
+    "type": "media",
+    "url": "https://blogs.cdc.gov/niosh-science-blog/",
+    "country": "US",
+    "feedUrl": "https://blogs.cdc.gov/niosh-science-blog/category/media/feed/"
+  },
+  {
+    "name": "EHS Today",
+    "type": "media",
+    "url": "https://www.ehstoday.com",
+    "country": "US"
+  },
+  {
+    "name": "EHS Today - Safety (尝试)",
+    "type": "media",
+    "url": "https://www.ehstoday.com/safety",
+    "country": "US",
+    "feedUrl": "https://www.ehstoday.com/safety/rss"
+  },
+  {
+    "name": "Industrial Safety & Hygiene News",
+    "type": "media",
+    "url": "https://www.ishn.com",
+    "country": "US"
+  },
+  {
+    "name": "Construction Dive",
+    "type": "media",
+    "url": "https://www.constructiondive.com",
+    "country": "US"
+  },
+  {
+    "name": "Mining Technology",
+    "type": "media",
+    "url": "https://www.mining-technology.com",
+    "country": "UK"
+  }
+]
