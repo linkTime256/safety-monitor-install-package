@@ -7,6 +7,10 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
+    "crawl:today": "tsx src/cli/crawl-today.ts",
+    "clean:today": "tsx src/cli/clean-today.ts",
+    "classify:today": "tsx src/cli/classify-today.ts",
+    "score:today": "tsx src/cli/score-today.ts",
     "pipeline:run": "tsx src/cli/pipeline-run.ts",
     "report:today": "tsx src/cli/report-today.ts"
   },

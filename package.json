@@ -2,13 +2,18 @@
   "name": "safety-monitor",
   "private": true,
   "version": "0.1.0",
-  "description": "本地运行、JSON 存储、无数据库的安全行业情报系统（后端 Node.js+TypeScript，前端 Vue3+Vite+Element Plus）",
+  "description": "Local JSON-based safety industry monitoring system with Node.js backend and Vue frontend",
   "scripts": {
     "install:all": "npm --prefix backend install && npm --prefix web install",
-    "dev": "npm run dev:backend && npm run dev:web",
+    "dev": "node scripts/dev.mjs",
     "dev:backend": "npm --prefix backend run dev",
     "dev:web": "npm --prefix web run dev",
     "build": "npm --prefix backend run build && npm --prefix web run build",
+    "start": "npm --prefix backend run start",
+    "pipeline:crawl": "npm --prefix backend run crawl:today",
+    "pipeline:clean": "npm --prefix backend run clean:today",
+    "pipeline:classify": "npm --prefix backend run classify:today",
+    "pipeline:score": "npm --prefix backend run score:today",
     "pipeline:run": "npm --prefix backend run pipeline:run",
     "report:today": "npm --prefix backend run report:today"
   }

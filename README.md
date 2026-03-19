@@ -1,65 +1,31 @@
-# 安全行业情报系统安装包说明
+# Safety Monitor Install Package
 
-本安装包已整理当前对话中形成的核心资料，包括：
+一个本地运行、JSON 存储、无数据库的安全行业情报监测系统。
 
-## docs 文档
-- `system-overview.md`：系统功能总览与模块说明
-- `safety-industry-monitor-prd.md`：产品说明文档
-- `safety-industry-monitor-use-cases.md`：系统使用场景，重点覆盖运营人员
-- `safety-industry-content-engine-design.md`：运营自动化内容引擎设计
+技术栈：
 
-## data 配置
-- `sources.json`：数据抓取源
-- `industry_tags.json`：行业标签库
-- `tech_tags.json`：技术标签库
-- `accident_types.json`：事故类型库
-- `keywords.json`：行业关键词库
-- `risk_keywords.json`：高风险关键词库
-- `companies.json`：行业公司库
-- `scenarios.json`：行业场景库
+- 后端：Node.js + TypeScript + Express
+- 前端：Vue 3 + Vite + Element Plus
+- 存储：本地 `data/` 和 `report/` 目录中的 JSON / Markdown / HTML 文件
 
-## 推荐目录
-```text
-safety-monitor
-│
-├─ docs
-├─ data
-├─ crawler
-├─ analyzer
-├─ report
-└─ web
-```
-
-## 推荐使用方式
-将 `docs` 和 `data` 目录直接拷贝到你的项目中，然后在 Cursor 中引用：
-
-```text
-根据 docs 中的 PRD、功能总览、使用场景和内容引擎设计，
-结合 data 中的 JSON 配置，
-生成一个本地运行、JSON存储、无数据库的安全行业情报系统。
-前端：Vue3 + Vite + Element Plus
-后端：Node.js + TypeScript
-```
-
-## 已生成的可运行项目
-
-本目录已按上述说明生成一个 **本地运行 / JSON 存储 / 无数据库** 的 MVP 项目：
+## 目录结构
 
 ```text
 .
-├─ backend/          # Node.js + TypeScript：API + 流水线（抓取→日报）
-├─ web/              # Vue3 + Vite + Element Plus：仪表盘/热点/日报
-├─ report/           # 生成的日报输出（md/html/json）
-├─ data/             # 你的配置与数据（sources/tags/keywords 等）
-└─ docs/             # 需求与设计文档
+|- backend/   # API、抓取、清洗、分类、评分、日报生成
+|- web/       # 前端页面
+|- data/      # 数据源配置、标签词库、流水线输出
+|- report/    # 每日日报输出
+|- docs/      # PRD、设计文档、系统说明
+|- scripts/   # 根目录辅助脚本
 ```
 
-## 运行环境
+## 环境要求
 
-- Node.js：建议 18+（已内置 fetch 与现代 ESM 支持）
-- 包管理器：npm
+- Node.js 18 及以上
+- npm 9 及以上
 
-## 一键安装
+## 安装依赖
 
 在项目根目录执行：
 
@@ -67,36 +33,247 @@ safety-monitor
 npm run install:all
 ```
 
-## 本地开发启动
+## 端口配置
 
-1) 启动后端（默认 `http://localhost:5174`）：
+默认端口：
+
+- 前端：`5173`
+- 后端：`5174`
+
+当前项目已经支持通过环境变量修改端口。
+
+PowerShell 示例：
+
+```powershell
+$env:FRONTEND_PORT=5175
+$env:BACKEND_PORT=7001
+npm run dev
+```
+
+根目录 `npm run dev` 会优先尝试你指定的端口；如果端口被占用，会自动寻找新的可用端口，并保证前后端不会撞到同一个端口。
+
+如果你只想单独启动前端，也可以指定它代理到哪个后端：
+
+```powershell
+$env:FRONTEND_PORT=5175
+$env:API_PROXY_TARGET="http://localhost:7001"
+npm run dev:web
+```
+
+示例配置文件：
+
+- `backend/.env.example`
+- `web/.env.example`
+
+## 启动方式
+
+### 1. 一键启动前后端开发环境
+
+```bash
+npm run dev
+```
+
+这个命令会并行启动：
+
+- 后端开发服务
+- 前端 Vite 开发服务
+
+默认访问地址：
+
+- 前端：[http://localhost:5173](http://localhost:5173)
+- 后端健康检查：[http://localhost:5174/api/health](http://localhost:5174/api/health)
+
+### 2. 只启动后端
 
 ```bash
 npm run dev:backend
 ```
 
-2) 启动前端（默认 `http://localhost:5173`）：
+适合：
+
+- 单独调试 API
+- 单独跑流水线
+- 前端由其他人或其他机器启动
+
+### 3. 只启动前端
 
 ```bash
 npm run dev:web
 ```
 
-然后在前端左侧点击 **“运行流水线（抓取→日报）”**，即可生成：
+适合：
+
+- 只调界面
+- 对接已经运行中的后端
+
+说明：
+
+- 单独执行 `npm run dev:web` 时，前端端口使用严格模式
+- 如果指定端口已被占用，命令会直接报错，避免误占后端端口
+
+### 4. 构建生产文件
+
+```bash
+npm run build
+```
+
+构建结果：
+
+- 后端输出到 `backend/dist/`
+- 前端输出到 `web/dist/`
+
+### 5. 启动构建后的后端服务
+
+```bash
+npm run start
+```
+
+后端会优先提供 API；如果存在 `web/dist/`，也会同时托管前端静态文件。
+
+## 数据流水线说明
+
+当前流水线按以下阶段工作：
+
+1. 抓取：从 `data/sources.json` 的 RSS/Feed 源抓取原始新闻
+2. 清洗：去重、提取正文文本、生成摘要
+3. 分类：打行业标签、技术标签、事故类型、企业、场景等
+4. 评分：根据时效性、来源、关键词、风险词、技术词进行热度评分
+5. 日报：输出 JSON / Markdown / HTML 日报
+
+默认输出位置：
 
 - `data/raw_news.json`
 - `data/clean_news.json`
 - `data/classified_news.json`
 - `data/scored_news.json`
-- `report/YYYY-MM-DD.md` / `.html` / `.json`
+- `data/daily/YYYY-MM-DD/`
+- `report/YYYY-MM-DD.json`
+- `report/YYYY-MM-DD.md`
+- `report/YYYY-MM-DD.html`
 
-## 命令行直接跑流水线
+## 命令行使用方式
+
+### 1. 只爬取数据
+
+```bash
+npm run pipeline:crawl
+```
+
+输出：
+
+- `data/raw_news.json`
+- `data/daily/YYYY-MM-DD/raw_news.json`
+
+### 2. 清洗数据
+
+```bash
+npm run pipeline:clean
+```
+
+前提：
+
+- 已存在当天的 `raw_news.json`
+
+### 3. 分类数据
+
+```bash
+npm run pipeline:classify
+```
+
+前提：
+
+- 已存在当天的 `clean_news.json`
+
+### 4. 评分分析
+
+```bash
+npm run pipeline:score
+```
+
+前提：
+
+- 已存在当天的 `classified_news.json`
+
+### 5. 只生成今日日报
+
+```bash
+npm run report:today
+```
+
+前提：
+
+- 已存在当天的 `scored_news.json`
+
+### 6. 一键执行完整流水线
 
 ```bash
 npm run pipeline:run
 ```
 
-仅生成今日日报（基于当前 `data/scored_news.json`）：
+这个命令会依次执行：
+
+- 抓取
+- 清洗
+- 分类
+- 评分
+- 生成日报
+
+最适合：
+
+- 每日手动跑一次
+- 接自动化任务
+- 演示完整链路
+
+## 前端中的一键操作
+
+启动前后端后，打开前端页面，可以通过界面触发完整流水线运行。后端会调用完整处理流程并刷新当天数据。
+
+## 常见场景
+
+### 只想看页面
+
+```bash
+npm run dev
+```
+
+然后访问前端页面。
+
+### 只想更新当天数据并生成日报
+
+```bash
+npm run pipeline:run
+```
+
+### 已经有 `scored_news.json`，只想重新生成日报
 
 ```bash
 npm run report:today
 ```
+
+### 想逐阶段排查问题
+
+```bash
+npm run pipeline:crawl
+npm run pipeline:clean
+npm run pipeline:classify
+npm run pipeline:score
+npm run report:today
+```
+
+## 核心配置文件
+
+- `data/sources.json`：抓取源配置
+- `data/industry_tags.json`：行业标签
+- `data/tech_tags.json`：技术标签
+- `data/accident_types.json`：事故类型
+- `data/keywords.json`：通用关键词
+- `data/risk_keywords.json`：风险关键词
+- `data/companies.json`：企业词库
+- `data/scenarios.json`：场景词库
+
+## 文档
+
+- [system-overview.md](E:\code\safety-monitor-install-package\docs\system-overview.md)
+- [safety-industry-monitor-prd.md](E:\code\safety-monitor-install-package\docs\safety-industry-monitor-prd.md)
+- [safety-industry-monitor-use-cases.md](E:\code\safety-monitor-install-package\docs\safety-industry-monitor-use-cases.md)
+- [safety-industry-content-engine-design.md](E:\code\safety-monitor-install-package\docs\safety-industry-content-engine-design.md)

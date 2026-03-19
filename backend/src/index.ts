@@ -23,14 +23,20 @@ app.get("/api/news", async (req, res) => {
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional()
     .parse(req.query.date);
-  const file = stage === "raw" ? "raw_news.json" : stage === "clean" ? "clean_news.json" : stage === "classified" ? "classified_news.json" : "scored_news.json";
+  const file =
+    stage === "raw"
+      ? "raw_news.json"
+      : stage === "clean"
+        ? "clean_news.json"
+        : stage === "classified"
+          ? "classified_news.json"
+          : "scored_news.json";
   const p = date ? dailyDataPath(date, file) : dataPath(file);
   const list = await readJsonFile<Array<RawNewsItem | CleanNewsItem | ClassifiedNewsItem | ScoredNewsItem>>(p, []);
   res.json({ ok: true, stage, items: list });
 });
 
 app.get("/api/dates", async (_req, res) => {
-  // 以 data/daily/<date>/scored_news.json 是否存在作为“有热点数据”的依据
   try {
     const entries = await fs.readdir(dailyDir, { withFileTypes: true });
     const dates = entries
@@ -86,11 +92,9 @@ app.get("/api/reports/:date", async (req, res) => {
   }
 });
 
-// 可选：用于前端静态文件（web/dist）
 const webDistDir = path.join(workspaceRoot, "web", "dist");
 app.use("/", express.static(webDistDir));
 
-// SPA 路由回退：解决 /news/:id 直开空白（静态托管 404）问题
 app.get("*", async (req, res, next) => {
   if (req.path.startsWith("/api/")) return next();
   if (req.method !== "GET") return next();
@@ -103,9 +107,8 @@ app.get("*", async (req, res, next) => {
   }
 });
 
-const port = Number(process.env.PORT ?? 5174);
+const port = Number(process.env.BACKEND_PORT ?? process.env.PORT ?? 5174);
 app.listen(port, () => {
   // eslint-disable-next-line no-console
   console.log(`backend listening on http://localhost:${port}`);
 });
-
