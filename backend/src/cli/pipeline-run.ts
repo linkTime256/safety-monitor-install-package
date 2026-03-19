@@ -1,12 +1,16 @@
-import { runPipelineAll } from "../pipeline/runAll.js";
+﻿import { runPipelineAll } from "../pipeline/runAll.js";
 
-runPipelineAll()
+const argDate = process.argv.find((arg) => arg.startsWith("--date="))?.slice("--date=".length);
+const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(argDate ?? "") ? argDate : undefined;
+
+runPipelineAll(undefined, targetDate)
   .then((r) => {
     // eslint-disable-next-line no-console
     console.log(
       JSON.stringify(
         {
           ok: true,
+          date: targetDate ?? r.report.date,
           totals: {
             raw: r.raw.length,
             clean: r.clean.length,
@@ -25,4 +29,3 @@ runPipelineAll()
     console.error(e);
     process.exitCode = 1;
   });
-

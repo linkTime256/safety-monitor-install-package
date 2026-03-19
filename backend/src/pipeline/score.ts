@@ -108,8 +108,21 @@ function keepRelevantItem(item: ScoredNewsItem) {
     item.techTags.length > 0 ||
     item.industryTags.length > 0 ||
     item.scenarios.length > 0 ||
+    item.companies.length > 0 ||
     item.keywordsHit.length > 0 ||
     item.riskKeywordsHit.length > 0;
+
+  const strongBusinessSignals =
+    item.techTags.length >= 1 ||
+    item.industryTags.length >= 1 ||
+    item.scenarios.length >= 1 ||
+    item.companies.length >= 1 ||
+    item.riskKeywordsHit.length >= 1 ||
+    item.keywordsHit.length >= 2;
+
+  // Foreign subscriptions are usually noisier, so require stronger relevance.
+  if (item.country !== "CN" && !strongBusinessSignals) return false;
+  if (item.country !== "CN" && item.heatScore < 28) return false;
 
   if (item.negativeKeywordsHit.length >= 2 && !hasBusinessSignals) return false;
   if (item.noiseScore >= 24 && item.heatScore < 20) return false;

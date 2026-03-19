@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-row :gutter="12">
     <el-col :span="7">
       <el-card>
@@ -8,7 +8,7 @@
             <el-button size="small" @click="load">刷新</el-button>
           </div>
         </template>
-        <el-empty v-if="dates.length === 0" description="暂无日报。先运行流水线生成。" />
+        <el-empty v-if="dates.length === 0" description="暂无日报，请先运行流水线生成。" />
         <el-menu v-else :default-active="selected ?? ''" @select="onSelect">
           <el-menu-item v-for="d in dates" :key="d" :index="d">{{ d }}</el-menu-item>
         </el-menu>
@@ -24,6 +24,11 @@
               <el-tag v-if="selected" effect="plain" style="margin-left: 8px">{{ selected }}</el-tag>
             </div>
             <div class="actions">
+              <el-radio-group v-model="region" size="small">
+                <el-radio-button label="all">全部 {{ stats.total }}</el-radio-button>
+                <el-radio-button label="cn">国内 {{ stats.cn }}</el-radio-button>
+                <el-radio-button label="intl">国外 {{ stats.intl }}</el-radio-button>
+              </el-radio-group>
               <el-radio-group v-model="format" size="small">
                 <el-radio-button label="md">Markdown</el-radio-button>
                 <el-radio-button label="html">HTML</el-radio-button>
@@ -32,6 +37,10 @@
             </div>
           </div>
         </template>
+
+        <div class="region-tip" v-if="selected">
+          当前统计维度：{{ region === 'all' ? '全部' : region === 'cn' ? '国内' : '国外' }}
+        </div>
 
         <el-empty v-if="!selected" description="请选择左侧日期" />
         <template v-else>
@@ -47,11 +56,17 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { apiGet } from "../api";
 
+type ScoredItem = {
+  country?: string;
+};
+
 const dates = ref<string[]>([]);
 const selected = ref<string | null>(null);
 const loading = ref(false);
 const content = ref("");
 const format = ref<"md" | "html">("md");
+const region = ref<"all" | "cn" | "intl">("all");
+const stats = ref({ total: 0, cn: 0, intl: 0 });
 
 const contentHtml = computed(() => linkifyPreserveText(content.value));
 
@@ -76,6 +91,19 @@ async function loadMd() {
   }
 }
 
+async function loadStats() {
+  if (!selected.value) {
+    stats.value = { total: 0, cn: 0, intl: 0 };
+    return;
+  }
+  const r = await apiGet<{ ok: boolean; stage: string; items: ScoredItem[] }>(
+    `/api/news?stage=scored&date=${encodeURIComponent(selected.value)}`
+  );
+  const all = r.items ?? [];
+  const cn = all.filter((item) => (item.country ?? "").toUpperCase() === "CN").length;
+  stats.value = { total: all.length, cn, intl: all.length - cn };
+}
+
 function openFile() {
   if (!selected.value) return;
   window.open(`/api/reports/${selected.value}?format=${format.value}`, "_blank");
@@ -85,17 +113,24 @@ watch([selected, format], () => {
   if (format.value === "md") loadMd().catch(() => (content.value = ""));
 });
 
+watch(selected, () => {
+  loadStats().catch(() => {
+    stats.value = { total: 0, cn: 0, intl: 0 };
+  });
+});
+
 onMounted(() => {
-  load().catch(() => (dates.value = []));
+  load()
+    .then(() => loadStats())
+    .catch(() => {
+      dates.value = [];
+      stats.value = { total: 0, cn: 0, intl: 0 };
+    });
 });
 
 function linkifyPreserveText(text: string) {
   const escaped = escapeHtml(text);
-  const withLinks = escaped.replace(
-    /(https?:\/\/[^\s<>"')\]]+)/g,
-    (m) => `<a href="${m}" target="_blank" rel="noreferrer">${m}</a>`
-  );
-  // 保持原本的换行与空白展示
+  const withLinks = escaped.replace(/(https?:\/\/[^\s<>"')\]]+)/g, (m) => `<a href="${m}" target="_blank" rel="noreferrer">${m}</a>`);
   return withLinks.replace(/\n/g, "<br/>");
 }
 
@@ -119,6 +154,12 @@ function escapeHtml(s: string) {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
+}
+.region-tip {
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: #6b7280;
 }
 .md {
   white-space: pre-wrap;
@@ -143,4 +184,3 @@ function escapeHtml(s: string) {
   border-radius: 10px;
 }
 </style>
-

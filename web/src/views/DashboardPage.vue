@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <el-row :gutter="12">
     <el-col :span="6">
       <el-card>
@@ -14,7 +14,7 @@
     </el-col>
     <el-col :span="6">
       <el-card>
-        <div class="kpi-title">已评分数量</div>
+        <div class="kpi-title">评分后数量</div>
         <div class="kpi-value">{{ totals.scored }}</div>
       </el-card>
     </el-col>
@@ -56,7 +56,7 @@
             <template #default="{ row }">
               <el-link v-if="row.url" :href="row.url" target="_blank" type="primary" :underline="false">{{ row.title }}</el-link>
               <span v-else>{{ row.title }}</span>
-              <div class="muted">{{ row.source }} · {{ row.publishTime ?? "未知时间" }}</div>
+              <div class="muted">{{ row.source }} · {{ formatDateTime(row.publishTime) }}</div>
             </template>
           </el-table-column>
         </el-table>
@@ -79,7 +79,6 @@
             </template>
           </el-table-column>
         </el-table>
-        <div class="muted" style="margin-top: 10px">本地 JSON 读取本身很快，这里已经把多个统计请求改成并行加载。</div>
       </el-card>
     </el-col>
   </el-row>
@@ -88,6 +87,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { apiGet } from "../api";
+import { formatDateTime } from "../lib/datetime";
 
 type Scored = {
   id: string;

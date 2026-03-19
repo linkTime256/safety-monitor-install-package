@@ -1,10 +1,10 @@
-<template>
+﻿<template>
   <el-card>
     <template #header>
       <div class="header">
         <div>
           <div class="title">热点列表</div>
-          <div class="sub">默认读取 <code>data/scored_news.json</code>，支持分类按钮筛选和风险筛选</div>
+          <div class="sub">读取本地 scored 数据，支持按风险、类别、国内/国外筛选</div>
         </div>
         <div class="actions">
           <el-date-picker
@@ -25,10 +25,14 @@
       </div>
     </template>
 
+    <div class="region-bar">
+      <el-button size="small" :type="region === 'all' ? 'primary' : 'default'" @click="region = 'all'">全部 {{ items.length }}</el-button>
+      <el-button size="small" :type="region === 'cn' ? 'primary' : 'default'" @click="region = 'cn'">国内 {{ cnCount }}</el-button>
+      <el-button size="small" :type="region === 'intl' ? 'primary' : 'default'" @click="region = 'intl'">国外 {{ intlCount }}</el-button>
+    </div>
+
     <div class="category-bar">
-      <el-button size="small" :type="category === null ? 'primary' : 'default'" @click="category = null">
-        全部 {{ items.length }}
-      </el-button>
+      <el-button size="small" :type="category === null ? 'primary' : 'default'" @click="category = null">全部分类 {{ items.length }}</el-button>
       <el-button
         v-for="entry in categoryRows"
         :key="entry.category"
@@ -48,7 +52,12 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="primaryCategory" label="分类" width="80" />
+      <el-table-column prop="primaryCategory" label="分类" width="88" />
+      <el-table-column label="地区" width="68">
+        <template #default="{ row }">
+          <el-tag size="small" effect="plain">{{ (row.country ?? '').toUpperCase() === 'CN' ? '国内' : '国外' }}</el-tag>
+        </template>
+      </el-table-column>
       <el-table-column label="标题">
         <template #default="{ row }">
           <div class="title-row">
@@ -57,7 +66,7 @@
             <el-link v-if="row.url" :href="row.url" target="_blank" :underline="false" class="open-link">原文</el-link>
           </div>
           <div class="meta">
-            {{ row.source }} · {{ row.publishTime ?? "未知时间" }} · 风险
+            {{ row.source }} · {{ formatDateTime(row.publishTime) }} · 风险
             <el-tag size="small" effect="plain" :type="row.riskLevel === 'high' ? 'danger' : row.riskLevel === 'medium' ? 'warning' : 'info'">
               {{ row.riskLevel }}
             </el-tag>
@@ -79,6 +88,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { apiGet } from "../api";
+import { formatDateTime } from "../lib/datetime";
 
 type Item = {
   id: string;
@@ -94,6 +104,7 @@ type Item = {
   techTags: string[];
   negativeKeywordsHit: string[];
   contentText: string;
+  country?: string;
   url?: string;
 };
 
@@ -103,13 +114,23 @@ const items = ref<Item[]>([]);
 const q = ref("");
 const category = ref<string | null>(null);
 const risk = ref<Item["riskLevel"] | null>(null);
+const region = ref<"all" | "cn" | "intl">("all");
 const selectedDate = ref<string>(new Date().toISOString().slice(0, 10));
+
+const cnCount = computed(() => items.value.filter((i) => (i.country ?? "").toUpperCase() === "CN").length);
+const intlCount = computed(() => items.value.filter((i) => (i.country ?? "").toUpperCase() !== "CN").length);
+
+const regionItems = computed(() => {
+  return items.value.filter((i) => {
+    if (region.value === "cn") return (i.country ?? "").toUpperCase() === "CN";
+    if (region.value === "intl") return (i.country ?? "").toUpperCase() !== "CN";
+    return true;
+  });
+});
 
 const categoryRows = computed(() => {
   const map = new Map<string, number>();
-  for (const item of items.value) {
-    map.set(item.primaryCategory, (map.get(item.primaryCategory) ?? 0) + 1);
-  }
+  for (const item of regionItems.value) map.set(item.primaryCategory, (map.get(item.primaryCategory) ?? 0) + 1);
   return Array.from(map.entries())
     .map(([name, count]) => ({ category: name, count }))
     .sort((a, b) => b.count - a.count);
@@ -117,7 +138,7 @@ const categoryRows = computed(() => {
 
 const filtered = computed(() => {
   const needle = q.value.trim().toLowerCase();
-  return items.value.filter((i) => {
+  return regionItems.value.filter((i) => {
     if (category.value && i.primaryCategory !== category.value) return false;
     if (risk.value && i.riskLevel !== risk.value) return false;
     if (!needle) return true;
@@ -128,9 +149,7 @@ const filtered = computed(() => {
 async function load() {
   loading.value = true;
   try {
-    const r = await apiGet<{ ok: boolean; stage: string; items: Item[] }>(
-      `/api/news?stage=scored&date=${encodeURIComponent(selectedDate.value)}`
-    );
+    const r = await apiGet<{ ok: boolean; stage: string; items: Item[] }>(`/api/news?stage=scored&date=${encodeURIComponent(selectedDate.value)}`);
     items.value = r.items ?? [];
   } finally {
     loading.value = false;
@@ -146,6 +165,7 @@ onMounted(() => {
 watch(selectedDate, () => {
   category.value = null;
   risk.value = null;
+  region.value = "all";
   load().catch(() => (items.value = []));
 });
 </script>
@@ -172,6 +192,12 @@ watch(selectedDate, () => {
   align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+.region-bar {
+  margin-bottom: 10px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .category-bar {
   margin-bottom: 12px;
@@ -210,3 +236,4 @@ watch(selectedDate, () => {
   flex-wrap: wrap;
 }
 </style>
+

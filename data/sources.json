@@ -1,10 +1,22 @@
-[
+﻿[
   {
-    "name": "中国新闻网-时政",
+    "name": "梅安森-官网动态",
     "type": "news",
-    "url": "https://www.chinanews.com.cn",
+    "url": "http://www.cqmas.com/MHome/Alism",
+    "country": "CN"
+  },
+  {
+    "name": "安科耐特-官网动态",
+    "type": "news",
+    "url": "https://www.equiinet.cn/",
+    "country": "CN"
+  },
+  {
+    "name": "润得科技-官网动态",
+    "type": "news",
+    "url": "https://www.runde.pro/xwzx",
     "country": "CN",
-    "feedUrl": "https://www.chinanews.com.cn/rss/china.xml"
+    "feedUrl": "https://www.runde.pro/feed"
   },
   {
     "name": "中国新闻网-社会",
@@ -14,25 +26,11 @@
     "feedUrl": "https://www.chinanews.com.cn/rss/society.xml"
   },
   {
-    "name": "中国新闻网-国际",
-    "type": "news",
-    "url": "https://www.chinanews.com.cn",
-    "country": "CN",
-    "feedUrl": "https://www.chinanews.com.cn/rss/world.xml"
-  },
-  {
     "name": "中国新闻网-IT",
     "type": "news",
     "url": "https://www.chinanews.com.cn",
     "country": "CN",
     "feedUrl": "https://www.chinanews.com.cn/rss/it.xml"
-  },
-  {
-    "name": "中国新闻网-财经",
-    "type": "news",
-    "url": "https://www.chinanews.com.cn",
-    "country": "CN",
-    "feedUrl": "https://www.chinanews.com.cn/rss/fortune.xml"
   },
   {
     "name": "中国新闻网-能源",
@@ -42,6 +40,24 @@
     "feedUrl": "https://www.chinanews.com.cn/rss/energy.xml"
   },
   {
+    "name": "新浪新闻-国内",
+    "type": "news",
+    "url": "https://news.sina.com.cn/china/",
+    "country": "CN"
+  },
+  {
+    "name": "腾讯新闻",
+    "type": "news",
+    "url": "https://news.qq.com/",
+    "country": "CN"
+  },
+  {
+    "name": "澎湃新闻",
+    "type": "news",
+    "url": "https://www.thepaper.cn/",
+    "country": "CN"
+  },
+  {
     "name": "OSHA News Releases",
     "type": "policy",
     "url": "https://www.osha.gov/news/newsreleases",
@@ -49,38 +65,10 @@
     "feedUrl": "https://www.osha.gov/news/newsreleases.xml"
   },
   {
-    "name": "NIOSH Science Blog",
+    "name": "The Verge",
     "type": "media",
-    "url": "https://blogs.cdc.gov/niosh-science-blog/",
+    "url": "https://www.theverge.com/",
     "country": "US",
-    "feedUrl": "https://blogs.cdc.gov/niosh-science-blog/feed/"
-  },
-  {
-    "name": "NIOSH Mining",
-    "type": "media",
-    "url": "https://blogs.cdc.gov/niosh-science-blog/category/mining/",
-    "country": "US",
-    "feedUrl": "https://blogs.cdc.gov/niosh-science-blog/category/mining/feed/"
-  },
-  {
-    "name": "NIOSH Construction",
-    "type": "media",
-    "url": "https://blogs.cdc.gov/niosh-science-blog/category/construction/",
-    "country": "US",
-    "feedUrl": "https://blogs.cdc.gov/niosh-science-blog/category/construction/feed/"
-  },
-  {
-    "name": "NIOSH Emergency Response",
-    "type": "media",
-    "url": "https://blogs.cdc.gov/niosh-science-blog/category/emergency-response/",
-    "country": "US",
-    "feedUrl": "https://blogs.cdc.gov/niosh-science-blog/category/emergency-response/feed/"
-  },
-  {
-    "name": "IEEE Spectrum",
-    "type": "media",
-    "url": "https://spectrum.ieee.org",
-    "country": "US",
-    "feedUrl": "https://spectrum.ieee.org/feed"
+    "feedUrl": "https://www.theverge.com/rss/index.xml"
   }
 ]

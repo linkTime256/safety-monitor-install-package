@@ -1,4 +1,4 @@
-import express from "express";
+﻿import express from "express";
 import cors from "cors";
 import { z } from "zod";
 import { dataPath, dailyDir, dailyDataPath, reportDir, reportPath, workspaceRoot } from "./lib/paths.js";
@@ -28,7 +28,7 @@ const pipelineStatus: PipelineStatus = {
   running: false,
   stage: "idle",
   progress: 0,
-  message: "等待执行",
+  message: "绛夊緟鎵ц",
   startedAt: null,
   finishedAt: null,
   lastReportDate: null,
@@ -37,10 +37,41 @@ const pipelineStatus: PipelineStatus = {
 
 type NewsStage = "raw" | "clean" | "classified" | "scored";
 type NewsItem = RawNewsItem | CleanNewsItem | ClassifiedNewsItem | ScoredNewsItem;
+type DateCount = { date: string; count: number };
+type StatsSummaryResponse = {
+  ok: true;
+  generatedAt: string;
+  month: {
+    year: number;
+    month: number;
+    label: string;
+    totalScored: number;
+    daysWithData: number;
+    averagePerDay: number;
+    maxDay: DateCount | null;
+    byDate: DateCount[];
+  };
+  week: {
+    isoYear: number;
+    isoWeek: number;
+    label: string;
+    dateFrom: string;
+    dateTo: string;
+    totalScored: number;
+    daysWithData: number;
+    byDate: DateCount[];
+  };
+  today: {
+    date: string;
+    totalScored: number;
+  };
+};
 
 const newsStageSchema = z.enum(["raw", "clean", "classified", "scored"]);
 const bundleCache = new Map<string, Promise<DailyBundle | null>>();
 const newsItemsCache = new Map<string, Promise<NewsItem[]>>();
+let statsSummaryCache: { expiresAt: number; promise: Promise<StatsSummaryResponse> } | null = null;
+const competitorSourceHints = ["梅安森", "安科耐特", "润得", "cqmas", "equiinet", "runde"];
 
 function getBundleCacheKey(date?: string) {
   return date ?? "__latest__";
@@ -53,6 +84,7 @@ function getNewsItemsCacheKey(stage: NewsStage, date?: string) {
 function clearNewsCache() {
   bundleCache.clear();
   newsItemsCache.clear();
+  statsSummaryCache = null;
 }
 
 async function readBundle(date?: string) {
@@ -113,6 +145,151 @@ async function readNewsItems(stage: NewsStage, date?: string) {
   return loadPromise;
 }
 
+async function readAvailableDailyDates() {
+  try {
+    const entries = await fs.readdir(dailyDir, { withFileTypes: true });
+    return entries
+      .filter((entry) => entry.isDirectory() && /^\d{4}-\d{2}-\d{2}$/.test(entry.name))
+      .map((entry) => entry.name)
+      .sort()
+      .reverse();
+  } catch {
+    return [] as string[];
+  }
+}
+
+function formatDate(date: Date) {
+  const y = date.getFullYear();
+  const m = `${date.getMonth() + 1}`.padStart(2, "0");
+  const d = `${date.getDate()}`.padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function addDays(date: Date, days: number) {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+function getIsoWeek(date: Date) {
+  const copy = new Date(date);
+  copy.setHours(0, 0, 0, 0);
+  const day = copy.getDay() || 7;
+  copy.setDate(copy.getDate() + 4 - day);
+  const yearStart = new Date(copy.getFullYear(), 0, 1);
+  const week = Math.ceil(((copy.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return { year: copy.getFullYear(), week };
+}
+
+function getWeekStartMonday(date: Date) {
+  const day = date.getDay();
+  const offset = day === 0 ? -6 : 1 - day;
+  const start = new Date(date);
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() + offset);
+  return start;
+}
+
+async function buildStatsSummary(): Promise<StatsSummaryResponse> {
+  const now = new Date();
+  const thisYear = now.getFullYear();
+  const thisMonth = now.getMonth() + 1;
+  const todayDate = formatDate(now);
+  const daysInMonth = new Date(thisYear, thisMonth, 0).getDate();
+  const monthPrefix = `${thisYear}-${`${thisMonth}`.padStart(2, "0")}-`;
+  const weekStart = getWeekStartMonday(now);
+  const weekEnd = addDays(weekStart, 6);
+  const weekFrom = formatDate(weekStart);
+  const weekTo = formatDate(weekEnd);
+  const weekInfo = getIsoWeek(now);
+
+  const dates = await readAvailableDailyDates();
+  const dateCounts = new Map<string, number>();
+
+  for (const date of dates) {
+    const scored = await readNewsItems("scored", date);
+    dateCounts.set(date, scored.length);
+  }
+
+  const monthRows: DateCount[] = [];
+  let monthTotal = 0;
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = `${thisYear}-${`${thisMonth}`.padStart(2, "0")}-${`${day}`.padStart(2, "0")}`;
+    const count = dateCounts.get(date) ?? 0;
+    monthRows.push({ date, count });
+    monthTotal += count;
+  }
+
+  const maxDay = monthRows.reduce<DateCount | null>((best, row) => {
+    if (!best || row.count > best.count) return row;
+    return best;
+  }, null);
+
+  const weekRows: DateCount[] = [];
+  let weekTotal = 0;
+  for (let i = 0; i < 7; i++) {
+    const date = formatDate(addDays(weekStart, i));
+    const count = dateCounts.get(date) ?? 0;
+    weekRows.push({ date, count });
+    weekTotal += count;
+  }
+
+  const monthDays = monthRows.filter((row) => row.count > 0).length;
+  const weekDays = weekRows.filter((row) => row.count > 0).length;
+  const todayTotal = dateCounts.get(todayDate) ?? 0;
+
+  return {
+    ok: true,
+    generatedAt: new Date().toISOString(),
+    month: {
+      year: thisYear,
+      month: thisMonth,
+      label: `${thisYear}-${`${thisMonth}`.padStart(2, "0")}`,
+      totalScored: monthTotal,
+      daysWithData: monthDays,
+      averagePerDay: monthDays ? Math.round((monthTotal / monthDays) * 10) / 10 : 0,
+      maxDay,
+      byDate: monthRows
+    },
+    week: {
+      isoYear: weekInfo.year,
+      isoWeek: weekInfo.week,
+      label: `ISO ${weekInfo.year}-W${weekInfo.week}`,
+      dateFrom: weekFrom,
+      dateTo: weekTo,
+      totalScored: weekTotal,
+      daysWithData: weekDays,
+      byDate: weekRows
+    },
+    today: {
+      date: todayDate,
+      totalScored: todayTotal
+    }
+  };
+}
+
+async function getStatsSummaryCached() {
+  const now = Date.now();
+  if (statsSummaryCache && statsSummaryCache.expiresAt > now) {
+    return statsSummaryCache.promise;
+  }
+  const promise = buildStatsSummary();
+  statsSummaryCache = { expiresAt: now + 30_000, promise };
+  return promise;
+}
+
+function parseDateValue(value: string | null) {
+  if (!value) return Number.NEGATIVE_INFINITY;
+  const t = Date.parse(value);
+  return Number.isNaN(t) ? Number.NEGATIVE_INFINITY : t;
+}
+
+function isCompetitorItem(item: RawNewsItem) {
+  const source = item.source.toLowerCase();
+  const url = item.url.toLowerCase();
+  return competitorSourceHints.some((hint) => source.includes(hint.toLowerCase()) || url.includes(hint.toLowerCase()));
+}
+
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, root: workspaceRoot });
 });
@@ -125,17 +302,29 @@ app.get("/api/news", async (req, res) => {
 });
 
 app.get("/api/dates", async (_req, res) => {
-  try {
-    const entries = await fs.readdir(dailyDir, { withFileTypes: true });
-    const dates = entries
-      .filter((entry) => entry.isDirectory() && /^\d{4}-\d{2}-\d{2}$/.test(entry.name))
-      .map((entry) => entry.name)
-      .sort()
-      .reverse();
-    res.json({ ok: true, dates });
-  } catch {
-    res.json({ ok: true, dates: [] });
-  }
+  const dates = await readAvailableDailyDates();
+  res.json({ ok: true, dates });
+});
+
+app.get("/api/stats/summary", async (_req, res) => {
+  const summary = await getStatsSummaryCached();
+  res.json(summary);
+});
+
+app.get("/api/competitors", async (req, res) => {
+  const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().parse(req.query.date);
+  const limit = z.coerce.number().int().min(1).max(500).catch(200).parse(req.query.limit);
+  const rawItems = (await readNewsItems("raw", date)) as RawNewsItem[];
+
+  const items = rawItems
+    .filter((item) => isCompetitorItem(item))
+    .sort((a, b) => {
+      const bt = Math.max(parseDateValue(b.publishTime), parseDateValue(b.fetchedAt));
+      const at = Math.max(parseDateValue(a.publishTime), parseDateValue(a.fetchedAt));
+      return bt - at;
+    });
+
+  res.json({ ok: true, total: items.length, items: items.slice(0, limit) });
 });
 
 app.get("/api/pipeline/status", (_req, res) => {
@@ -146,6 +335,8 @@ app.post("/api/pipeline/start", async (_req, res) => {
   if (pipelineStatus.running) {
     return res.json({ ok: true, alreadyRunning: true, ...pipelineStatus });
   }
+
+  const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().parse(_req.body?.date);
 
   clearNewsCache();
   pipelineStatus.running = true;
@@ -160,7 +351,7 @@ app.post("/api/pipeline/start", async (_req, res) => {
     pipelineStatus.stage = stage;
     pipelineStatus.progress = progress;
     pipelineStatus.message = message;
-  })
+  }, date)
     .then((result) => {
       clearNewsCache();
       pipelineStatus.running = false;
@@ -183,6 +374,8 @@ app.post("/api/pipeline/start", async (_req, res) => {
 });
 
 app.post("/api/pipeline/run", async (_req, res) => {
+  const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().parse(_req.body?.date);
+
   clearNewsCache();
   const result = await runPipelineAll((stage, progress, message) => {
     pipelineStatus.running = stage !== "completed";
@@ -190,7 +383,7 @@ app.post("/api/pipeline/run", async (_req, res) => {
     pipelineStatus.progress = progress;
     pipelineStatus.message = message;
     if (!pipelineStatus.startedAt) pipelineStatus.startedAt = new Date().toISOString();
-  });
+  }, date);
 
   clearNewsCache();
   pipelineStatus.running = false;
@@ -260,3 +453,4 @@ app.listen(port, () => {
   // eslint-disable-next-line no-console
   console.log(`backend listening on http://localhost:${port}`);
 });
+
