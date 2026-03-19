@@ -20,7 +20,7 @@
     </el-col>
     <el-col :span="6">
       <el-card>
-        <div class="kpi-title">高热度（≥70）</div>
+        <div class="kpi-title">高热度（>=70）</div>
         <div class="kpi-value">{{ hotCount }}</div>
       </el-card>
     </el-col>
@@ -32,7 +32,15 @@
         <template #header>
           <div class="card-header">
             <span>今日热点 Top 10</span>
-            <el-tag effect="plain">按 heatScore 排序</el-tag>
+            <div class="header-actions">
+              <router-link to="/reports">
+                <el-button size="small" type="primary" plain>打开日报中心</el-button>
+              </router-link>
+              <router-link to="/run">
+                <el-button size="small" plain>运行流水线</el-button>
+              </router-link>
+              <el-tag effect="plain">按 heatScore 排序</el-tag>
+            </div>
           </div>
         </template>
         <el-table :data="top10" size="small" style="width: 100%">
@@ -59,7 +67,7 @@
       <el-card>
         <template #header>
           <div class="card-header">
-            <span>分类占比（简单统计）</span>
+            <span>分类占比</span>
           </div>
         </template>
         <el-table :data="categoryRows" size="small" style="width: 100%">
@@ -71,9 +79,7 @@
             </template>
           </el-table-column>
         </el-table>
-        <div class="muted" style="margin-top: 10px">
-          提示：先点左侧“运行流水线”，生成数据与日报后再查看效果。
-        </div>
+        <div class="muted" style="margin-top: 10px">本地 JSON 读取本身很快，这里已经把多个统计请求改成并行加载。</div>
       </el-card>
     </el-col>
   </el-row>
@@ -110,11 +116,13 @@ const categoryRows = computed(() => {
 
 async function load() {
   const today = new Date().toISOString().slice(0, 10);
-  const s = await apiGet<{ ok: boolean; stage: string; items: Scored[] }>(`/api/news?stage=scored&date=${today}`);
-  scored.value = s.items ?? [];
-  const raw = await apiGet<{ ok: boolean; stage: string; items: any[] }>(`/api/news?stage=raw&date=${today}`);
-  const clean = await apiGet<{ ok: boolean; stage: string; items: any[] }>(`/api/news?stage=clean&date=${today}`);
-  totals.value = { raw: raw.items.length, clean: clean.items.length, scored: scored.value.length };
+  const [scoredRes, rawRes, cleanRes] = await Promise.all([
+    apiGet<{ ok: boolean; stage: string; items: Scored[] }>(`/api/news?stage=scored&date=${today}`),
+    apiGet<{ ok: boolean; stage: string; items: any[] }>(`/api/news?stage=raw&date=${today}`),
+    apiGet<{ ok: boolean; stage: string; items: any[] }>(`/api/news?stage=clean&date=${today}`)
+  ]);
+  scored.value = scoredRes.items ?? [];
+  totals.value = { raw: rawRes.items.length, clean: cleanRes.items.length, scored: scored.value.length };
 }
 
 onMounted(() => {
@@ -139,6 +147,12 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .muted {
   font-size: 12px;
@@ -146,4 +160,3 @@ onMounted(() => {
   margin-top: 4px;
 }
 </style>
-

@@ -1,7 +1,7 @@
 <template>
   <el-container class="app">
     <el-header class="topbar">
-      <div class="topbar-left">
+    
         <div class="brand">
           <div class="brand-title">安全行业热点监测</div>
           <div class="brand-sub">本地运行 · JSON 存储</div>
@@ -10,14 +10,9 @@
           <el-menu-item index="/">仪表盘</el-menu-item>
           <el-menu-item index="/news">热点列表</el-menu-item>
           <el-menu-item index="/reports">日报中心</el-menu-item>
+          <el-menu-item index="/run">运行流水线</el-menu-item>
         </el-menu>
-      </div>
-      <div class="topbar-right">
-        <el-tag effect="plain">MVP</el-tag>
-        <el-button type="primary" :loading="running" @click="runPipeline">
-          运行流水线（抓取→日报）
-        </el-button>
-      </div>
+  
     </el-header>
 
     <el-main class="main">
@@ -25,34 +20,6 @@
     </el-main>
   </el-container>
 </template>
-
-<script setup lang="ts">
-import { ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { ElMessage } from "element-plus";
-import { apiPost } from "./api";
-
-const route = useRoute();
-const router = useRouter();
-const running = ref(false);
-
-async function runPipeline() {
-  running.value = true;
-  try {
-    const r = await apiPost<{ ok: boolean; totals: any; report: string }>("/api/pipeline/run", {});
-    if (r.ok) {
-      ElMessage.success(`已生成日报：${r.report}`);
-      await router.push("/news");
-    } else {
-      ElMessage.error("流水线运行失败");
-    }
-  } catch (e: any) {
-    ElMessage.error(e?.message ?? "流水线运行失败");
-  } finally {
-    running.value = false;
-  }
-}
-</script>
 
 <style scoped>
 .app {
@@ -78,7 +45,7 @@ async function runPipeline() {
   gap: 10px;
 }
 .brand {
-  padding: 8px 8px;
+  padding: 8px;
   display: flex;
   flex-direction: column;
 }
@@ -108,4 +75,3 @@ async function runPipeline() {
   background: #f6f7fb;
 }
 </style>
-

@@ -4,40 +4,64 @@ import { cleanRawNewsToCleanNews } from "./clean.js";
 import { classifyCleanNews } from "./classify.js";
 import { scoreClassifiedNews } from "./score.js";
 import { generateDailyReport } from "./report.js";
+import { writeDailyBundle } from "./bundle.js";
 
-export async function runPipelineAll() {
+export type PipelineStage =
+  | "idle"
+  | "crawling"
+  | "cleaning"
+  | "classifying"
+  | "scoring"
+  | "bundling"
+  | "reporting"
+  | "completed"
+  | "failed";
+
+export async function runPipelineAll(onProgress?: (stage: PipelineStage, percent: number, message: string) => void) {
   const sources = await loadSources();
 
-  const [industryTags, techTags, accidentTypes, keywords, riskKeywords, companies, scenarios] = await Promise.all([
+  const [industryTags, techTags, accidentTypes, keywords, riskKeywords, companies, scenarios, negativeKeywords] = await Promise.all([
     loadStringArray("industry_tags.json"),
     loadStringArray("tech_tags.json"),
     loadStringArray("accident_types.json"),
     loadStringArray("keywords.json"),
     loadStringArray("risk_keywords.json"),
     loadStringArray("companies.json"),
-    loadStringArray("scenarios.json")
+    loadStringArray("scenarios.json"),
+    loadStringArray("negative_keywords.json")
   ]);
 
   const today = new Date().toISOString().slice(0, 10);
 
+  onProgress?.("crawling", 10, "开始抓取订阅源");
   const raw = await crawlToRawNews(sources, today);
+
+  onProgress?.("cleaning", 30, "清洗原始数据");
   const clean = await cleanRawNewsToCleanNews(today);
+
+  onProgress?.("classifying", 50, "分类并打标签");
   const classified = await classifyCleanNews(
     {
-    industryTags,
-    techTags,
-    accidentTypes,
-    keywords,
-    riskKeywords,
-    companies,
-    scenarios
+      industryTags,
+      techTags,
+      accidentTypes,
+      keywords,
+      riskKeywords,
+      companies,
+      scenarios
     },
     today
   );
-  const scored = await scoreClassifiedNews({ keywords, riskKeywords, techTags }, today);
 
+  onProgress?.("scoring", 70, "评分并执行降噪过滤");
+  const scored = await scoreClassifiedNews({ keywords, riskKeywords, techTags, negativeKeywords }, today);
+
+  onProgress?.("bundling", 85, "整合当天数据文件");
+  const bundle = await writeDailyBundle(today);
+
+  onProgress?.("reporting", 95, "生成日报文件");
   const report = await generateDailyReport(today);
 
-  return { raw, clean, classified, scored, report };
+  onProgress?.("completed", 100, "流水线执行完成");
+  return { raw, clean, classified, scored, bundle, report };
 }
-

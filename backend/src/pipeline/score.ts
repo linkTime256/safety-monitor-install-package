@@ -7,6 +7,7 @@ export interface ScoreInputs {
   keywords: string[];
   riskKeywords: string[];
   techTags: string[];
+  negativeKeywords: string[];
 }
 
 export async function scoreClassifiedNews(inputs: ScoreInputs, date: string) {
@@ -21,12 +22,14 @@ export async function scoreClassifiedNews(inputs: ScoreInputs, date: string) {
     const kwHits = countKeywordHits(text, inputs.keywords);
     const riskHits = countKeywordHits(text, inputs.riskKeywords);
     const techHits = countKeywordHits(text, inputs.techTags);
+    const negativeKeywordsHit = hitList(text, inputs.negativeKeywords);
 
     const keywordScore = clamp(kwHits * 3, 0, 25);
     const riskScore = clamp(riskHits * 8, 0, 35);
     const techScore = clamp(techHits * 4, 0, 20);
+    const noiseScore = clamp(negativeKeywordsHit.length * 12, 0, 60);
 
-    const heatScore = clamp(Math.round(sourceScore + recencyScore + keywordScore + riskScore + techScore), 0, 100);
+    const heatScore = clamp(Math.round(sourceScore + recencyScore + keywordScore + riskScore + techScore - noiseScore), 0, 100);
     const riskLevel: RiskLevel = riskHits >= 2 ? "high" : riskHits === 1 ? "medium" : "low";
 
     const relevance = analyzeRelevance(n, techHits);
@@ -34,12 +37,14 @@ export async function scoreClassifiedNews(inputs: ScoreInputs, date: string) {
     return {
       ...n,
       heatScore,
+      noiseScore,
+      negativeKeywordsHit,
       riskLevel,
       relevanceLevel: relevance.level,
       relevanceReason: relevance.reason,
       relatedCapabilities: relevance.capabilities
     };
-  });
+  }).filter((n) => keepRelevantItem(n));
 
   out.sort((a, b) => b.heatScore - a.heatScore);
   await writeJsonFile(dailyDataPath(date, "scored_news.json"), out);
@@ -87,7 +92,30 @@ function analyzeRelevance(n: ClassifiedNewsItem, techHits: number): { level: Rel
   return { level: "low", reason: "与智能安全帽/工业安全能力关联度较低。", capabilities };
 }
 
+function hitList(text: string, list: string[]) {
+  const lower = text.toLowerCase();
+  const hits: string[] = [];
+  for (const kw of list) {
+    const needle = kw.trim().toLowerCase();
+    if (!needle) continue;
+    if (lower.includes(needle)) hits.push(kw);
+  }
+  return Array.from(new Set(hits));
+}
+
+function keepRelevantItem(item: ScoredNewsItem) {
+  const hasBusinessSignals =
+    item.techTags.length > 0 ||
+    item.industryTags.length > 0 ||
+    item.scenarios.length > 0 ||
+    item.keywordsHit.length > 0 ||
+    item.riskKeywordsHit.length > 0;
+
+  if (item.negativeKeywordsHit.length >= 2 && !hasBusinessSignals) return false;
+  if (item.noiseScore >= 24 && item.heatScore < 20) return false;
+  return true;
+}
+
 function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n));
 }
-

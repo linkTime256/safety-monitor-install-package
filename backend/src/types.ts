@@ -44,6 +44,8 @@ export type RelevanceLevel = "low" | "medium" | "high";
 
 export interface ScoredNewsItem extends ClassifiedNewsItem {
   heatScore: number; // 0-100
+  noiseScore: number;
+  negativeKeywordsHit: string[];
   riskLevel: RiskLevel;
   relevanceLevel: RelevanceLevel;
   relevanceReason: string;
@@ -74,4 +76,3 @@ export interface DailyReport {
     scriptOutline: string[];
   }>;
 }
-
