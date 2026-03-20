@@ -53,7 +53,7 @@ Web界面模块
 
 ### 输入
 
-sources.json
+data/config/sources.json
 
 ### 抓取字段
 
@@ -215,7 +215,7 @@ relatedCapabilities
 
 输出：
 
-report/YYYY-MM-DD.md
+data/report/YYYY-MM-DD.md
 
 ---
 
@@ -284,13 +284,13 @@ report/YYYY-MM-DD.md
 safety-monitor
 
 data/  
-sources.json  
+data/config/sources.json  
 raw_news.json  
 clean_news.json  
 classified_news.json  
 scored_news.json  
 
-report/
+data/report/
 crawler/
 analyzer/
 web/

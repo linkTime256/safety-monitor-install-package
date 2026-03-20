@@ -47,11 +47,11 @@
         <el-card shadow="never">
           <template #header>标签</template>
           <div class="chips">
-            <el-tag v-for="t in item.industryTags" :key="`i-${t}`" size="small" effect="plain">{{ t }}</el-tag>
-            <el-tag v-for="t in item.techTags" :key="`t-${t}`" size="small" type="success" effect="plain">{{ t }}</el-tag>
-            <el-tag v-for="t in item.accidentTypes" :key="`a-${t}`" size="small" type="danger" effect="plain">{{ t }}</el-tag>
-            <el-tag v-for="t in item.companies" :key="`c-${t}`" size="small" type="info" effect="plain">{{ t }}</el-tag>
-            <el-tag v-for="t in item.scenarios" :key="`s-${t}`" size="small" type="warning" effect="plain">{{ t }}</el-tag>
+            <el-tag v-for="t in item?.industryTags ?? []" :key="`i-${t}`" size="small" effect="plain">{{ t }}</el-tag>
+            <el-tag v-for="t in item?.techTags ?? []" :key="`t-${t}`" size="small" type="success" effect="plain">{{ t }}</el-tag>
+            <el-tag v-for="t in item?.accidentTypes ?? []" :key="`a-${t}`" size="small" type="danger" effect="plain">{{ t }}</el-tag>
+            <el-tag v-for="t in item?.companies ?? []" :key="`c-${t}`" size="small" type="info" effect="plain">{{ t }}</el-tag>
+            <el-tag v-for="t in item?.scenarios ?? []" :key="`s-${t}`" size="small" type="warning" effect="plain">{{ t }}</el-tag>
           </div>
         </el-card>
       </el-col>
@@ -61,7 +61,7 @@
       <el-col :span="24">
         <el-card shadow="never">
           <template #header>正文（清洗后文本）</template>
-          <pre class="pre">{{ item.contentText }}</pre>
+          <pre class="pre">{{ item?.contentText ?? "" }}</pre>
         </el-card>
       </el-col>
     </el-row>
@@ -76,7 +76,29 @@ import { apiGet } from "../api";
 const props = defineProps<{ id: string }>();
 const router = useRouter();
 const loading = ref(false);
-const item = ref<any>(null);
+type NewsDetailItem = {
+  id: string;
+  title: string;
+  source: string;
+  publishTime: string | null;
+  primaryCategory: string;
+  heatScore: number;
+  noiseScore: number;
+  riskLevel: "low" | "medium" | "high";
+  relevanceLevel: "low" | "medium" | "high";
+  relevanceReason: string;
+  relatedCapabilities: string[];
+  summary: string;
+  contentText: string;
+  industryTags: string[];
+  techTags: string[];
+  accidentTypes: string[];
+  companies: string[];
+  scenarios: string[];
+  url?: string;
+};
+
+const item = ref<NewsDetailItem | null>(null);
 
 function back() {
   router.push("/news");
@@ -89,7 +111,7 @@ function openLink() {
 async function load() {
   loading.value = true;
   try {
-    const r = await apiGet<{ ok: boolean; item: any }>(`/api/news/${props.id}`);
+    const r = await apiGet<{ ok: boolean; item: NewsDetailItem }>(`/api/news/${props.id}`);
     item.value = r.item;
   } finally {
     loading.value = false;

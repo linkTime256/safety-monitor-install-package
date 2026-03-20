@@ -6,12 +6,8 @@ backend/dist/
 web/dist/
 
 ## generated data
-data/raw_news.json
-data/clean_news.json
-data/classified_news.json
-data/scored_news.json
 data/daily/
-report/
+data/report/
 
 ## logs
 *.log

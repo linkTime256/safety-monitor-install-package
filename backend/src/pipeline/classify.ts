@@ -13,6 +13,8 @@ export interface ClassifyDictionaries {
 }
 
 export async function classifyCleanNews(dict: ClassifyDictionaries, date: string) {
+  const today = new Date().toISOString().slice(0, 10); // UTC
+  const isTargetToday = date === today;
   const clean = await readJsonFile<CleanNewsItem[]>(dailyDataPath(date, "clean_news.json"), []);
   const out: ClassifiedNewsItem[] = clean.map((n) => {
     const text = `${n.title}\n${n.contentText}\n${n.summary}`.toLowerCase();
@@ -45,7 +47,9 @@ export async function classifyCleanNews(dict: ClassifyDictionaries, date: string
   });
 
   await writeJsonFile(dailyDataPath(date, "classified_news.json"), out);
-  await writeJsonFile(dataPath("classified_news.json"), out);
+  if (isTargetToday) {
+    await writeJsonFile(dataPath("classified_news.json"), out);
+  }
   return out;
 }
 

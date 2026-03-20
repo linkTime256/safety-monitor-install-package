@@ -23,5 +23,7 @@ export async function writeJsonFile<T>(filePath: string, value: T) {
 }
 
 function isNotFound(e: unknown) {
-  return typeof e === "object" && e !== null && "code" in e && (e as any).code === "ENOENT";
+  if (typeof e !== "object" || e === null) return false;
+  const maybeCode = (e as { code?: unknown }).code;
+  return maybeCode === "ENOENT";
 }

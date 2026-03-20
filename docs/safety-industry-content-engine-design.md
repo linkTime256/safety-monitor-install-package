@@ -45,7 +45,7 @@ Safety Industry Content Automation Engine
 
 数据来自系统中的：
 
-sources.json
+data/config/sources.json
 
 ---
 

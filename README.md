@@ -6,7 +6,7 @@
 
 - 后端：Node.js + TypeScript + Express
 - 前端：Vue 3 + Vite + Element Plus
-- 存储：本地 `data/` 和 `report/` 目录中的 JSON / Markdown / HTML 文件
+- 存储：本地 `data/` 目录中的 JSON / Markdown / HTML 文件（包含 `daily/` 与 `report/`）
 
 ## 目录结构
 
@@ -15,7 +15,6 @@
 |- backend/   # API、抓取、清洗、分类、评分、日报生成
 |- web/       # 前端页面
 |- data/      # 数据源配置、标签词库、流水线输出
-|- report/    # 每日日报输出
 |- docs/      # PRD、设计文档、系统说明
 |- scripts/   # 根目录辅助脚本
 ```
@@ -134,7 +133,7 @@ npm run start
 
 当前流水线按以下阶段工作：
 
-1. 抓取：从 `data/sources.json` 的 RSS/Feed 源抓取原始新闻
+1. 抓取：从 `data/config/sources.json` 的 RSS/Feed 源抓取原始新闻
 2. 清洗：去重、提取正文文本、生成摘要
 3. 分类：打行业标签、技术标签、事故类型、企业、场景等
 4. 评分：根据时效性、来源、关键词、风险词、技术词进行热度评分
@@ -147,9 +146,9 @@ npm run start
 - `data/classified_news.json`
 - `data/scored_news.json`
 - `data/daily/YYYY-MM-DD/`
-- `report/YYYY-MM-DD.json`
-- `report/YYYY-MM-DD.md`
-- `report/YYYY-MM-DD.html`
+- `data/report/YYYY-MM-DD.json`
+- `data/report/YYYY-MM-DD.md`
+- `data/report/YYYY-MM-DD.html`
 
 ## 命令行使用方式
 
@@ -262,18 +261,18 @@ npm run report:today
 
 ## 核心配置文件
 
-- `data/sources.json`：抓取源配置
-- `data/industry_tags.json`：行业标签
-- `data/tech_tags.json`：技术标签
-- `data/accident_types.json`：事故类型
-- `data/keywords.json`：通用关键词
-- `data/risk_keywords.json`：风险关键词
-- `data/companies.json`：企业词库
-- `data/scenarios.json`：场景词库
+- `data/config/sources.json`：抓取源配置
+- `data/config/industry_tags.json`：行业标签
+- `data/config/tech_tags.json`：技术标签
+- `data/config/accident_types.json`：事故类型
+- `data/config/keywords.json`：通用关键词
+- `data/config/risk_keywords.json`：风险关键词
+- `data/config/companies.json`：企业词库
+- `data/config/scenarios.json`：场景词库
 
 ## 文档
 
-- [system-overview.md](E:\code\safety-monitor-install-package\docs\system-overview.md)
-- [safety-industry-monitor-prd.md](E:\code\safety-monitor-install-package\docs\safety-industry-monitor-prd.md)
-- [safety-industry-monitor-use-cases.md](E:\code\safety-monitor-install-package\docs\safety-industry-monitor-use-cases.md)
-- [safety-industry-content-engine-design.md](E:\code\safety-monitor-install-package\docs\safety-industry-content-engine-design.md)
+- [system-overview.md](docs/system-overview.md)
+- [safety-industry-monitor-prd.md](docs/safety-industry-monitor-prd.md)
+- [safety-industry-monitor-use-cases.md](docs/safety-industry-monitor-use-cases.md)
+- [safety-industry-content-engine-design.md](docs/safety-industry-content-engine-design.md)

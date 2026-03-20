@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <el-row :gutter="12">
     <el-col :span="6">
       <el-card>
@@ -116,10 +116,11 @@ const categoryRows = computed(() => {
 
 async function load() {
   const today = new Date().toISOString().slice(0, 10);
+  type ListItem = { id: string };
   const [scoredRes, rawRes, cleanRes] = await Promise.all([
     apiGet<{ ok: boolean; stage: string; items: Scored[] }>(`/api/news?stage=scored&date=${today}`),
-    apiGet<{ ok: boolean; stage: string; items: any[] }>(`/api/news?stage=raw&date=${today}`),
-    apiGet<{ ok: boolean; stage: string; items: any[] }>(`/api/news?stage=clean&date=${today}`)
+    apiGet<{ ok: boolean; stage: string; items: ListItem[] }>(`/api/news?stage=raw&date=${today}`),
+    apiGet<{ ok: boolean; stage: string; items: ListItem[] }>(`/api/news?stage=clean&date=${today}`)
   ]);
   scored.value = scoredRes.items ?? [];
   totals.value = { raw: rawRes.items.length, clean: cleanRes.items.length, scored: scored.value.length };

@@ -1,7 +1,16 @@
-﻿import express from "express";
+import express from "express";
 import cors from "cors";
 import { z } from "zod";
-import { dataPath, dailyDir, dailyDataPath, reportDir, reportPath, workspaceRoot } from "./lib/paths.js";
+import {
+  dataPath,
+  dailyDir,
+  dailyDataPath,
+  reportDir,
+  reportPath,
+  legacyReportDir,
+  legacyReportPath,
+  workspaceRoot
+} from "./lib/paths.js";
 import { readJsonFile } from "./lib/jsonStore.js";
 import { runPipelineAll, type PipelineStage } from "./pipeline/runAll.js";
 import type { CleanNewsItem, ClassifiedNewsItem, RawNewsItem, ScoredNewsItem } from "./types.js";
@@ -408,12 +417,21 @@ app.post("/api/pipeline/run", async (_req, res) => {
 
 app.get("/api/reports", async (_req, res) => {
   try {
-    const files = await fs.readdir(reportDir);
-    const dates = files
-      .filter((file) => /^\d{4}-\d{2}-\d{2}\.json$/.test(file))
-      .map((file) => file.replace(/\.json$/, ""))
-      .sort()
-      .reverse();
+    const listDates = async (dir: string) => {
+      try {
+        const files = await fs.readdir(dir);
+        return files
+          .filter((file) => /^\d{4}-\d{2}-\d{2}\.json$/.test(file))
+          .map((file) => file.replace(/\.json$/, ""))
+          .sort()
+          .reverse();
+      } catch {
+        return [] as string[];
+      }
+    };
+
+    const [newDates, legacyDates] = await Promise.all([listDates(reportDir), listDates(legacyReportDir)]);
+    const dates = Array.from(new Set([...newDates, ...legacyDates])).sort().reverse();
     res.json({ ok: true, dates });
   } catch {
     res.json({ ok: true, dates: [] });
@@ -422,14 +440,24 @@ app.get("/api/reports", async (_req, res) => {
 
 app.get("/api/reports/:date", async (req, res) => {
   const format = z.enum(["json", "md", "html"]).catch("json").parse(req.query.format);
-  const filePath = reportPath(`${req.params.date}.${format === "json" ? "json" : format}`);
-  try {
+  const ext = format === "json" ? "json" : format;
+  const filename = `${req.params.date}.${ext}`;
+
+  const trySend = async (filePath: string) => {
     const text = await fs.readFile(filePath, "utf-8");
     if (format === "json") return res.type("application/json").send(text);
     if (format === "html") return res.type("text/html; charset=utf-8").send(text);
     return res.type("text/markdown; charset=utf-8").send(text);
+  };
+
+  try {
+    await trySend(reportPath(filename));
   } catch {
-    return res.status(404).json({ ok: false, error: "NOT_FOUND" });
+    try {
+      await trySend(legacyReportPath(filename));
+    } catch {
+      return res.status(404).json({ ok: false, error: "NOT_FOUND" });
+    }
   }
 });
 

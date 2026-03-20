@@ -1,4 +1,4 @@
-﻿import Parser from "rss-parser";
+import Parser from "rss-parser";
 import iconv from "iconv-lite";
 import { dataPath, dailyDataPath } from "../lib/paths.js";
 import { readJsonFile, writeJsonFile } from "../lib/jsonStore.js";
@@ -18,6 +18,15 @@ type HomePageLink = {
 
 export async function crawlToRawNews(sources: SourceConfig[], date: string) {
   const nowIso = new Date().toISOString();
+  const today = new Date().toISOString().slice(0, 10); // UTC: matches ISO date slice
+  const isTargetToday = date === today;
+
+  const matchesTargetDate = (item: RawNewsItem) => {
+    // 没有发布时间时：只允许落在“今天”的桶里，避免历史回填时混入最新抓取内容
+    if (!item.publishTime) return isTargetToday;
+    return item.publishTime.slice(0, 10) === date; // publishTime 本身是 toISOString()，因此是 UTC 归属
+  };
+
   const items: RawNewsItem[] = [];
 
   for (const src of sources) {
@@ -58,13 +67,18 @@ export async function crawlToRawNews(sources: SourceConfig[], date: string) {
 
   const dayPath = dailyDataPath(date, "raw_news.json");
   const existingAll = await readJsonFile<RawNewsItem[]>(dayPath, []);
-  const existing = existingAll.filter((x) => !isDemoItem(x));
-  const merged = mergeById(existing, items, (prev, next) => {
+  const existing = existingAll.filter((x) => !isDemoItem(x) && matchesTargetDate(x));
+  const incoming = items.filter(matchesTargetDate);
+
+  const merged = mergeById(existing, incoming, (prev, next) => {
     return (prev.title !== next.title || prev.content !== next.content || prev.url !== next.url) && next.fetchedAt >= prev.fetchedAt;
   });
 
   await writeJsonFile(dayPath, merged);
-  await writeJsonFile(dataPath("raw_news.json"), merged);
+  if (isTargetToday) {
+    // 仅当跑“今天”时更新 latest 文件，避免历史 date 重跑污染今日看板
+    await writeJsonFile(dataPath("raw_news.json"), merged);
+  }
   return merged;
 }
 
@@ -171,13 +185,13 @@ function extractCharset(text: string) {
 function tryDecode(bytes: Uint8Array, charset: string) {
   const normalized = charset.toLowerCase();
   try {
-    return new TextDecoder(normalized as any).decode(bytes);
+    return new TextDecoder(normalized).decode(bytes);
   } catch {
     try {
       if (normalized.includes("gbk") || normalized.includes("gb2312") || normalized.includes("gb18030")) {
         return iconv.decode(Buffer.from(bytes), "gbk");
       }
-      return iconv.decode(Buffer.from(bytes), normalized as any);
+      return iconv.decode(Buffer.from(bytes), normalized);
     } catch {
       return null;
     }

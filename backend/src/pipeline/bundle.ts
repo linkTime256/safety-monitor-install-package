@@ -12,6 +12,8 @@ export interface DailyBundle {
 }
 
 export async function writeDailyBundle(date: string) {
+  const today = new Date().toISOString().slice(0, 10); // UTC
+  const isTargetToday = date === today;
   const [raw, clean, classified, scored] = await Promise.all([
     readJsonFile<RawNewsItem[]>(dailyDataPath(date, "raw_news.json"), []),
     readJsonFile<CleanNewsItem[]>(dailyDataPath(date, "clean_news.json"), []),
@@ -29,6 +31,8 @@ export async function writeDailyBundle(date: string) {
   };
 
   await writeJsonFile(dailyDataPath(date, "daily_bundle.json"), bundle);
-  await writeJsonFile(dataPath("daily_bundle.json"), bundle);
+  if (isTargetToday) {
+    await writeJsonFile(dataPath("daily_bundle.json"), bundle);
+  }
   return bundle;
 }

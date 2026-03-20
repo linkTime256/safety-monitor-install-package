@@ -38,7 +38,7 @@ Safety Industry Monitor - System Overview
 
 输入：
 
-- `data/sources.json`
+- `data/config/sources.json`
 
 输出：
 
@@ -86,10 +86,10 @@ Safety Industry Monitor - System Overview
 
 依赖配置：
 
-- `data/industry_tags.json`
-- `data/tech_tags.json`
-- `data/accident_types.json`
-- `data/keywords.json`
+- `data/config/industry_tags.json`
+- `data/config/tech_tags.json`
+- `data/config/accident_types.json`
+- `data/config/keywords.json`
 
 输出：
 
@@ -115,8 +115,8 @@ Safety Industry Monitor - System Overview
 
 依赖配置：
 
-- `data/keywords.json`
-- `data/risk_keywords.json`
+- `data/config/keywords.json`
+- `data/config/risk_keywords.json`
 
 评分依据：
 
@@ -172,8 +172,8 @@ Safety Industry Monitor - System Overview
 
 输出文件：
 
-- `report/YYYY-MM-DD.md`
-- `report/YYYY-MM-DD.html`
+- `data/report/YYYY-MM-DD.md`
+- `data/report/YYYY-MM-DD.html`
 
 日报结构建议：
 
@@ -299,28 +299,28 @@ Safety Industry Monitor - System Overview
 
 # 四、JSON 配置文件说明
 
-## 1. `sources.json`
+## 1. `data/config/sources.json`
 抓取源配置。用于定义要抓取的网站列表。
 
-## 2. `industry_tags.json`
+## 2. `data/config/industry_tags.json`
 行业标签库。用于识别新闻属于哪个行业。
 
-## 3. `tech_tags.json`
+## 3. `data/config/tech_tags.json`
 技术标签库。用于识别涉及的技术能力。
 
-## 4. `accident_types.json`
+## 4. `data/config/accident_types.json`
 事故类型库。用于识别事故类别。
 
-## 5. `keywords.json`
+## 5. `data/config/keywords.json`
 通用行业关键词库。用于分类、匹配、评分。
 
-## 6. `risk_keywords.json`
+## 6. `data/config/risk_keywords.json`
 风险关键词库。用于识别重大事故与高风险内容。
 
-## 7. `companies.json`
+## 7. `data/config/companies.json`
 行业公司库。用于识别竞品、伙伴、品牌动态。
 
-## 8. `scenarios.json`
+## 8. `data/config/scenarios.json`
 场景库。用于识别应用场景，如煤矿、化工、隧道、应急救援。
 
 ---
@@ -337,18 +337,18 @@ safety-monitor
 │   └─ safety-industry-content-engine-design.md
 │
 ├─ data
-│   ├─ sources.json
-│   ├─ industry_tags.json
-│   ├─ tech_tags.json
-│   ├─ accident_types.json
-│   ├─ keywords.json
-│   ├─ risk_keywords.json
-│   ├─ companies.json
-│   └─ scenarios.json
+│   ├─ config/sources.json
+│   ├─ config/industry_tags.json
+│   ├─ config/tech_tags.json
+│   ├─ config/accident_types.json
+│   ├─ config/keywords.json
+│   ├─ config/risk_keywords.json
+│   ├─ config/companies.json
+│   └─ config/scenarios.json
 │
 ├─ crawler
 ├─ analyzer
-├─ report
+├─ data/report
 └─ web
 ```
 
@@ -356,7 +356,7 @@ safety-monitor
 
 # 六、推荐启动顺序
 
-1. 先读取 `sources.json`
+1. 先读取 `data/config/sources.json`
 2. 抓取新闻并生成 `raw_news.json`
 3. 清洗内容，生成 `clean_news.json`
 4. 根据标签库和关键词库做分类

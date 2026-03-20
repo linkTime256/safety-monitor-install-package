@@ -11,6 +11,8 @@ export interface ScoreInputs {
 }
 
 export async function scoreClassifiedNews(inputs: ScoreInputs, date: string) {
+  const today = new Date().toISOString().slice(0, 10); // UTC
+  const isTargetToday = date === today;
   const classified = await readJsonFile<ClassifiedNewsItem[]>(dailyDataPath(date, "classified_news.json"), []);
   const now = Date.now();
 
@@ -48,7 +50,9 @@ export async function scoreClassifiedNews(inputs: ScoreInputs, date: string) {
 
   out.sort((a, b) => b.heatScore - a.heatScore);
   await writeJsonFile(dailyDataPath(date, "scored_news.json"), out);
-  await writeJsonFile(dataPath("scored_news.json"), out);
+  if (isTargetToday) {
+    await writeJsonFile(dataPath("scored_news.json"), out);
+  }
   return out;
 }
 
